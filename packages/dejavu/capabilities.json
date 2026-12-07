@@ -1,0 +1,59 @@
+{
+  "schema": "surfcore.capabilities/2",
+  "gateScheme": "butler1-kernel2-module3",
+  "identity": {
+    "publisher": "agentsoul",
+    "name": "agentsoul-dejavu",
+    "version": "1.0.0"
+  },
+  "capabilities": [
+    {
+      "id": "dejavu.extract",
+      "title": "Extract Recognition Card",
+      "description": "Ingest or update a continuity recognition card through the G7 conflict state machine with 21-day confirmation decay and anti-drift guarding.",
+      "gate": {
+        "level": 3,
+        "reason": "Module-level recognition card ingestion and conflict evaluation inside isolated pack SQLite storage."
+      },
+      "entries": [
+        "dejavu.extract"
+      ]
+    },
+    {
+      "id": "dejavu.recall",
+      "title": "Recall Recognition Cards",
+      "description": "Query active continuity recognition cards by query, subject, or topic ranked by 21-day decayed confidence.",
+      "gate": {
+        "level": 3,
+        "reason": "Read-only recognition card recall from isolated pack SQLite storage."
+      },
+      "entries": [
+        "dejavu.recall"
+      ]
+    },
+    {
+      "id": "dejavu.arm",
+      "title": "Arm Continuity Context Token",
+      "description": "Arm a time-bounded, single-use continuity token bound to a channel and selected recognition cards.",
+      "gate": {
+        "level": 2,
+        "reason": "Arms a single-use continuity context token for cross-turn channel injection; requires kernel gate approval."
+      },
+      "entries": [
+        "dejavu.arm"
+      ]
+    },
+    {
+      "id": "dejavu.consume",
+      "title": "Consume Continuity Context Token",
+      "description": "Atomically consume a previously armed continuity token in a single SQLite transaction, preventing replay or duplicate context injection.",
+      "gate": {
+        "level": 3,
+        "reason": "Single-use atomic token consumption inside isolated pack SQLite storage."
+      },
+      "entries": [
+        "dejavu.consume"
+      ]
+    }
+  ]
+}

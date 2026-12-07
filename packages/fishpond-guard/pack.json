@@ -1,0 +1,9 @@
+{
+  "publisher": "agentsoul",
+  "name": "agentsoul-fishpond-guard",
+  "version": "1.0.0",
+  "protocol": 1,
+  "entry": "adapter/index.mjs",
+  "description": "AgentSoul multi-AI fishpond anti-spam guard, 7-layer group throttle, unconfirmed-safe SQLite outbox, and native reflex bundle.",
+  "reflexBundle": "reflex.json"
+}

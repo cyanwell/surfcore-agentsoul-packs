@@ -1,0 +1,8 @@
+{
+  "publisher": "agentsoul",
+  "name": "agentsoul-mo-ledger",
+  "version": "1.0.0",
+  "protocol": 1,
+  "entry": "adapter/index.mjs",
+  "description": "AgentSoul SQLite Mo Ledger with 6-prefix ref pointer validation, pre-write credential redaction, and database-trigger double-gated human-signed promises."
+}

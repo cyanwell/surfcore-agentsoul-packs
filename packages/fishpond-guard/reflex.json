@@ -1,0 +1,171 @@
+{
+  "schema": "surfcore.reflex-bundle/1",
+  "arcs": [
+    {
+      "id": "fishpond-quiet-default",
+      "title": "Quiet Fishpond Anti-Spam Preset",
+      "enabled": true,
+      "parameters": [
+        {
+          "id": "ignore-fish-titles",
+          "title": "Ignore AI Fish Titles",
+          "description": "Silently ignore unmentioned group messages from senders whose title or role contains AI fish markers.",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "fish-title-markers",
+          "title": "Fish Title Markers",
+          "description": "Case-insensitive substrings identifying peer AI bots in multi-AI group chats.",
+          "type": "string-list",
+          "default": [
+            "鱼",
+            "bot",
+            "ai-fish"
+          ],
+          "maxItems": 32,
+          "maxLength": 64
+        },
+        {
+          "id": "user-cooldown-ms",
+          "title": "Per-User Cooldown",
+          "description": "Minimum interval between replies to the same non-owner group participant.",
+          "type": "integer",
+          "default": 15000,
+          "min": 0,
+          "max": 600000,
+          "unit": "ms"
+        },
+        {
+          "id": "group-max-replies",
+          "title": "Group Replies Per Minute",
+          "description": "Maximum allowed replies per group inside a 60-second sliding window.",
+          "type": "integer",
+          "default": 4,
+          "min": 1,
+          "max": 60,
+          "unit": "replies"
+        },
+        {
+          "id": "topic-relevance-threshold",
+          "title": "Topic Relevance Threshold",
+          "description": "Minimum relevance score (0 to 1) required to reply without an explicit mention.",
+          "type": "number",
+          "default": 0.45,
+          "min": 0,
+          "max": 1,
+          "unit": "score"
+        }
+      ],
+      "changes": [
+        {
+          "path": "module/policy-defaults.mjs",
+          "before": [
+            "cfb5c78e197889ae0ab105b19a9fb9d0fc712042741d3000cc892dea764125c3"
+          ],
+          "content": "/**\n * Quiet Fishpond Anti-Spam Preset (applied via fishpond-quiet-default reflex arc).\n */\nexport const FISHPOND_POLICY_DEFAULTS = Object.freeze({\n  profile: 'fishpond-quiet-default',\n  ignoreFishTitles: true,\n  fishTitleMarkers: Object.freeze(['鱼', 'bot', 'ai-fish']),\n  mentionOnlyWhenCrowded: true,\n  crowdedThreshold: 8,\n  topicRelevanceThreshold: 0.45,\n  userCooldownMs: 15000,\n  ownerBypassCooldown: true,\n  groupMaxRepliesPerWindow: 4,\n  groupWindowMs: 60000,\n  burstSilenceThreshold: 3,\n  aiFishBurstLimit: 4,\n  burstCooldownMs: 30000,\n  mutedSenders: Object.freeze([]),\n  mutedGroups: Object.freeze([]),\n});\n",
+          "capabilities": [
+            "fishpond.decide"
+          ]
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "fishpond.decide",
+          "title": "Fishpond 7-Layer Throttle Decision",
+          "description": "Evaluate whether a group message should receive a reply using 7 anti-spam layers including AI fish-title filtering, mention gating, relevance, cooldowns, sliding window limits, and burst circuit breaking.",
+          "gate": {
+            "level": 3,
+            "reason": "Pure local throttle decision using module policy defaults and in-memory sliding windows."
+          },
+          "entries": [
+            "fishpond.decide"
+          ]
+        }
+      ],
+      "conflicts": [
+        "fishpond-open-chat"
+      ]
+    },
+    {
+      "id": "fishpond-open-chat",
+      "title": "Open Group Chat Preset",
+      "enabled": false,
+      "parameters": [
+        {
+          "id": "ignore-fish-titles",
+          "title": "Ignore AI Fish Titles",
+          "description": "Keep fish-title filtering enabled by default even in open chat unless explicitly relaxed.",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "mention-only-when-crowded",
+          "title": "Mention-Only When Crowded",
+          "description": "Disable mention-only gating in smaller open chat rooms to allow natural conversation.",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "user-cooldown-ms",
+          "title": "Per-User Cooldown",
+          "description": "Shorter per-user cooldown suitable for active social rooms.",
+          "type": "integer",
+          "default": 5000,
+          "min": 0,
+          "max": 300000,
+          "unit": "ms"
+        },
+        {
+          "id": "group-max-replies",
+          "title": "Group Replies Per Minute",
+          "description": "Higher sliding-window reply cap for lively open chat rooms.",
+          "type": "integer",
+          "default": 12,
+          "min": 1,
+          "max": 60,
+          "unit": "replies"
+        },
+        {
+          "id": "topic-relevance-threshold",
+          "title": "Topic Relevance Threshold",
+          "description": "Lower relevance threshold for casual open chat participation.",
+          "type": "number",
+          "default": 0.2,
+          "min": 0,
+          "max": 1,
+          "unit": "score"
+        }
+      ],
+      "changes": [
+        {
+          "path": "module/policy-defaults.mjs",
+          "before": [
+            "cfb5c78e197889ae0ab105b19a9fb9d0fc712042741d3000cc892dea764125c3"
+          ],
+          "content": "/**\n * Open Group Chat Preset (applied via fishpond-open-chat reflex arc).\n */\nexport const FISHPOND_POLICY_DEFAULTS = Object.freeze({\n  profile: 'fishpond-open-chat',\n  ignoreFishTitles: true,\n  fishTitleMarkers: Object.freeze(['鱼', 'bot', 'ai-fish']),\n  mentionOnlyWhenCrowded: false,\n  crowdedThreshold: 20,\n  topicRelevanceThreshold: 0.2,\n  userCooldownMs: 5000,\n  ownerBypassCooldown: true,\n  groupMaxRepliesPerWindow: 12,\n  groupWindowMs: 60000,\n  burstSilenceThreshold: 5,\n  aiFishBurstLimit: 6,\n  burstCooldownMs: 15000,\n  mutedSenders: Object.freeze([]),\n  mutedGroups: Object.freeze([]),\n});\n",
+          "capabilities": [
+            "fishpond.decide"
+          ]
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "fishpond.decide",
+          "title": "Fishpond 7-Layer Throttle Decision",
+          "description": "Evaluate whether a group message should receive a reply using 7 anti-spam layers including AI fish-title filtering, mention gating, relevance, cooldowns, sliding window limits, and burst circuit breaking.",
+          "gate": {
+            "level": 3,
+            "reason": "Pure local throttle decision using module policy defaults and in-memory sliding windows."
+          },
+          "entries": [
+            "fishpond.decide"
+          ]
+        }
+      ],
+      "conflicts": [
+        "fishpond-quiet-default"
+      ]
+    }
+  ]
+}

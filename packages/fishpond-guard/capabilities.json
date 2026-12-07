@@ -1,0 +1,47 @@
+{
+  "schema": "surfcore.capabilities/2",
+  "gateScheme": "butler1-kernel2-module3",
+  "identity": {
+    "publisher": "agentsoul",
+    "name": "agentsoul-fishpond-guard",
+    "version": "1.0.0"
+  },
+  "capabilities": [
+    {
+      "id": "fishpond.decide",
+      "title": "Fishpond 7-Layer Throttle Decision",
+      "description": "Evaluate whether a group message should receive a reply using 7 anti-spam layers including AI fish-title filtering, mention gating, relevance, cooldowns, sliding window limits, and burst circuit breaking.",
+      "gate": {
+        "level": 3,
+        "reason": "Pure local throttle decision using module policy defaults and in-memory sliding windows."
+      },
+      "entries": [
+        "fishpond.decide"
+      ]
+    },
+    {
+      "id": "fishpond.outbox.begin",
+      "title": "Idempotent Outbox Begin",
+      "description": "Register an outbound message in the SQLite outbox with idempotency-key deduplication and strict resend suppression for confirmed or unconfirmed deliveries.",
+      "gate": {
+        "level": 3,
+        "reason": "Local SQLite outbox coordination inside extension dataDir with no external transmission."
+      },
+      "entries": [
+        "fishpond.outbox.begin"
+      ]
+    },
+    {
+      "id": "fishpond.outbox.settle",
+      "title": "Idempotent Outbox Settle",
+      "description": "Advance a pending outbox record into confirmed, failed, unconfirmed, or discarded while enforcing the no-auto-retry law once unconfirmed.",
+      "gate": {
+        "level": 3,
+        "reason": "Local SQLite outbox state transition enforcing delivery-safety invariants."
+      },
+      "entries": [
+        "fishpond.outbox.settle"
+      ]
+    }
+  ]
+}

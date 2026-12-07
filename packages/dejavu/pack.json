@@ -1,0 +1,8 @@
+{
+  "publisher": "agentsoul",
+  "name": "agentsoul-dejavu",
+  "version": "1.0.0",
+  "protocol": 1,
+  "entry": "adapter/index.mjs",
+  "description": "AgentSoul DejaVu continuity recognition cards with G7 conflict state machine and atomic Arm-and-Fire single-use context tokens."
+}

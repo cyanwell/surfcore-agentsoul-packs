@@ -1,0 +1,8 @@
+{
+  "publisher": "agentsoul",
+  "name": "agentsoul-charter-guard-ark",
+  "version": "1.0.0",
+  "protocol": 1,
+  "entry": "adapter/index.mjs",
+  "description": "AgentSoul CharterGuard redline auditor, layered persona budget verifier, and zero-secret migration Ark."
+}

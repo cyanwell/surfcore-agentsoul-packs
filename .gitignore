@@ -1,0 +1,12 @@
+# Exclude private/responsible-disclosure drafts from public GitHub repo
+docs/p0-security-advisory.md
+docs/community-posts.md
+
+# Local runtime artifacts
+node_modules/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.tmp
+.DS_Store
+Thumbs.db

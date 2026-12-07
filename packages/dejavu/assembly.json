@@ -1,0 +1,10 @@
+{
+  "schema": "surfcore.extension-entry/1",
+  "factory": "createExtension",
+  "nativeEntries": [
+    "dejavu.extract",
+    "dejavu.recall",
+    "dejavu.arm",
+    "dejavu.consume"
+  ]
+}

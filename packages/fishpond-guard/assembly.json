@@ -1,0 +1,9 @@
+{
+  "schema": "surfcore.extension-entry/1",
+  "factory": "createExtension",
+  "nativeEntries": [
+    "fishpond.decide",
+    "fishpond.outbox.begin",
+    "fishpond.outbox.settle"
+  ]
+}

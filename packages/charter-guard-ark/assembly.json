@@ -1,0 +1,10 @@
+{
+  "schema": "surfcore.extension-entry/1",
+  "factory": "createExtension",
+  "nativeEntries": [
+    "guard.audit",
+    "persona.budget",
+    "ark.export",
+    "ark.verify"
+  ]
+}

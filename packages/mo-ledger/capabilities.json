@@ -1,0 +1,94 @@
+{
+  "schema": "surfcore.capabilities/2",
+  "gateScheme": "butler1-kernel2-module3",
+  "identity": {
+    "publisher": "agentsoul",
+    "name": "agentsoul-mo-ledger",
+    "version": "1.0.0"
+  },
+  "capabilities": [
+    {
+      "id": "mo.append",
+      "title": "Append Mo Ledger Entry",
+      "description": "Append a standard Mo Ledger entry (fact, shelved, gain, loss, or persona) with strict 6-prefix ref validation and pre-write credential redaction. Rejects promise entries.",
+      "gate": {
+        "level": 3,
+        "reason": "Module-level ledger append for non-promise entries inside isolated pack SQLite storage."
+      },
+      "entries": [
+        "mo.append"
+      ]
+    },
+    {
+      "id": "mo.promise",
+      "title": "Record Human-Signed Promise",
+      "description": "Record a human-signed promise into the Mo Ledger enforced by both Butler level-1 policy and the SQLite mo_ledger_promise_gate trigger.",
+      "gate": {
+        "level": 1,
+        "reason": "Promises represent durable human-bound commitments and require Butler level-1 policy verification plus human signature and audit receipt.",
+        "policy": {
+          "schema": "surfcore.butler-policy/1",
+          "all": [
+            {
+              "id": "promise.human-signed",
+              "path": [
+                "parameters",
+                "humanSigned"
+              ],
+              "op": "eq",
+              "value": true
+            },
+            {
+              "id": "promise.owner-scope",
+              "path": [
+                "scope",
+                "isOwner"
+              ],
+              "op": "eq",
+              "value": true
+            },
+            {
+              "id": "promise.commitment-level",
+              "path": [
+                "parameters",
+                "commitmentLevel"
+              ],
+              "op": "in",
+              "values": [
+                "soft",
+                "binding"
+              ]
+            }
+          ]
+        }
+      },
+      "entries": [
+        "mo.promise"
+      ]
+    },
+    {
+      "id": "mo.list",
+      "title": "List Mo Ledger Entries",
+      "description": "Query Mo Ledger entries filtered by kind, channel, and sinceSeq with ascending or descending sequence order.",
+      "gate": {
+        "level": 3,
+        "reason": "Read-only query of Mo Ledger entries from isolated pack SQLite storage."
+      },
+      "entries": [
+        "mo.list"
+      ]
+    },
+    {
+      "id": "mo.trace",
+      "title": "Trace Mo Ledger Entry",
+      "description": "Trace a specific Mo Ledger entry by seq or ref along with same-ref entries and linked pointer chains.",
+      "gate": {
+        "level": 3,
+        "reason": "Read-only trace over Mo Ledger entries and reference chains."
+      },
+      "entries": [
+        "mo.trace"
+      ]
+    }
+  ]
+}

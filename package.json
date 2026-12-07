@@ -1,0 +1,15 @@
+{
+  "name": "surfcore-agentsoul-packs",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-dependency AgentSoul kernel pack, extension packs, reflex bundle, and pack-dev CLI for SurfCore v0.8.11+",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node cli/surfcore-pack-dev.mjs build-all",
+    "validate": "node cli/surfcore-pack-dev.mjs validate-all",
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "surfcore.capabilities/2",
+  "gateScheme": "butler1-kernel2-module3",
+  "identity": {
+    "publisher": "agentsoul",
+    "name": "agentsoul-charter-guard-ark",
+    "version": "1.0.0"
+  },
+  "capabilities": [
+    {
+      "id": "guard.audit",
+      "title": "Charter Redline Audit",
+      "description": "Audit text or structured payloads against five Charter hard redlines with up to 4-layer iterative JSON unpacking and two-layer redaction.",
+      "gate": {
+        "level": 3,
+        "reason": "Pure local safety audit and redaction with no external side effects."
+      },
+      "entries": [
+        "guard.audit"
+      ]
+    },
+    {
+      "id": "persona.budget",
+      "title": "Layered Persona Budget Audit",
+      "description": "Assemble CORE, WORK, and CONTEXT persona layers without silently dropping CORE content and run three checkSelf integrity rules.",
+      "gate": {
+        "level": 3,
+        "reason": "Pure local prompt-budget calculation and self-consistency verification."
+      },
+      "entries": [
+        "persona.budget"
+      ]
+    },
+    {
+      "id": "ark.export",
+      "title": "Zero-Secret Migration Ark Export",
+      "description": "Export a verified, path-safe migration bundle with SHA-256 manifest after fail-closed 9-pattern secret scanning.",
+      "gate": {
+        "level": 1,
+        "reason": "Exports local state into a portable migration bundle and requires owner scope plus strict zero-secret policy.",
+        "policy": {
+          "schema": "surfcore.butler-policy/1",
+          "all": [
+            {
+              "id": "ark.owner.only",
+              "path": [
+                "scope",
+                "isOwner"
+              ],
+              "op": "eq",
+              "value": true
+            },
+            {
+              "id": "ark.secrets.excluded",
+              "path": [
+                "parameters",
+                "includeSecrets"
+              ],
+              "op": "eq",
+              "value": false
+            },
+            {
+              "id": "ark.files.limit",
+              "path": [
+                "parameters",
+                "maxFiles"
+              ],
+              "op": "range",
+              "min": 1,
+              "max": 200
+            }
+          ]
+        }
+      },
+      "entries": [
+        "ark.export"
+      ]
+    },
+    {
+      "id": "ark.verify",
+      "title": "Migration Ark Integrity Verification",
+      "description": "Verify an Ark bundle for path traversal safety, per-file SHA-256 digests, bundle digest match, and zero-secret compliance.",
+      "gate": {
+        "level": 3,
+        "reason": "Read-only cryptographic and zero-secret verification of a migration Ark."
+      },
+      "entries": [
+        "ark.verify"
+      ]
+    }
+  ]
+}

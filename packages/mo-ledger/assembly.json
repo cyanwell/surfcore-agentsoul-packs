@@ -1,0 +1,10 @@
+{
+  "schema": "surfcore.extension-entry/1",
+  "factory": "createExtension",
+  "nativeEntries": [
+    "mo.append",
+    "mo.promise",
+    "mo.list",
+    "mo.trace"
+  ]
+}
