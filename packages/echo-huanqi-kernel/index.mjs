@@ -883,8 +883,13 @@ export async function createKernel(options = {}, deps = {}) {
   let closed = false;
   let unsubscribeMemory = null;
   let origIngest = null;
+  let origRead = null;
   let origRecall = null;
   let memoryPatchedInPlace = false;
+  // One-shot read->recall vector relay for SurfCore handle(), where memory.read
+  // receives ingestCtx.vector but the immediate memory.recall does not.
+  let pendingReadVector = null;
+  let vectorRelayHits = 0;
 
   function backfillFromMemory() {
     if (closed) return 0;
@@ -956,10 +961,46 @@ export async function createKernel(options = {}, deps = {}) {
     };
   }
 
+  function makeWrappedRead(rawRead) {
+    return function wrappedRead(viewer = {}, opts = {}) {
+      if (!closed && opts && Array.isArray(opts.vector) && opts.vector.length > 0) {
+        pendingReadVector = {
+          vector: opts.vector,
+          text: String(opts.text ?? ''),
+          channelId: String(viewer?.channelId ?? ''),
+          isOwner: viewer?.isOwner === true,
+          at: Number(now()) || Date.now(),
+        };
+      } else {
+        pendingReadVector = null;
+      }
+      return rawRead.call(this, viewer, opts);
+    };
+  }
+
+  function consumeRelayedVector(params = {}) {
+    if (Array.isArray(params?.vector) && params.vector.length > 0) {
+      pendingReadVector = null;
+      return params.vector;
+    }
+    if (!pendingReadVector) return null;
+    const saved = pendingReadVector;
+    pendingReadVector = null; // Strictly one-shot to avoid cross-turn leakage
+    const currentNow = Number(now()) || Date.now();
+    if (currentNow - saved.at > 5000) return null;
+    const viewer = params?.viewer ?? {};
+    if (String(params?.text ?? '') !== saved.text) return null;
+    if (String(viewer?.channelId ?? '') !== saved.channelId) return null;
+    if ((viewer?.isOwner === true) !== saved.isOwner) return null;
+    vectorRelayHits += 1;
+    return saved.vector;
+  }
+
   function makeWrappedRecall(rawRecall) {
     return function wrappedRecall(params = {}) {
       const baseResults = rawRecall.call(this, params);
       const list = Array.isArray(baseResults) ? [...baseResults] : [];
+      const queryVector = consumeRelayedVector(params);
       if (closed) return list;
 
       const max = Math.max(0, Number(params?.max ?? 3));
@@ -969,7 +1010,7 @@ export async function createKernel(options = {}, deps = {}) {
       if (typeof params?.text === 'string' && params.text.trim()) queryParts.push(params.text);
       if (Array.isArray(params?.tags) && params.tags.length) queryParts.push(params.tags.join(' '));
       const queryText = queryParts.join(' ').trim();
-      if (!queryText && !params?.vector) return list;
+      if (!queryText && !queryVector) return list;
 
       // Strict visibility gate: only records inside base.memory.visible(viewer) may ever be returned
       const viewer = params?.viewer ?? {};
@@ -1004,7 +1045,7 @@ export async function createKernel(options = {}, deps = {}) {
           : (typeof viewer?.channelId === 'string' && viewer.channelId ? viewer.channelId : null);
         hits = echo.search(queryText, {
           limit: Math.max(max * 4, 16),
-          vector: params?.vector ?? null,
+          vector: queryVector,
           ...(channelHint ? { channel: channelHint } : {}),
         });
       } catch {
@@ -1032,6 +1073,10 @@ export async function createKernel(options = {}, deps = {}) {
         origIngest = base.memory.ingest;
         base.memory.ingest = makeWrappedIngest(origIngest);
       }
+      if (typeof base.memory.read === 'function') {
+        origRead = base.memory.read;
+        base.memory.read = makeWrappedRead(origRead);
+      }
       if (typeof base.memory.recall === 'function') {
         origRecall = base.memory.recall;
         base.memory.recall = makeWrappedRecall(origRecall);
@@ -1042,6 +1087,9 @@ export async function createKernel(options = {}, deps = {}) {
       Object.defineProperties(memClone, Object.getOwnPropertyDescriptors(base.memory));
       if (typeof base.memory.ingest === 'function') {
         memClone.ingest = makeWrappedIngest(base.memory.ingest.bind(base.memory));
+      }
+      if (typeof base.memory.read === 'function') {
+        memClone.read = makeWrappedRead(base.memory.read.bind(base.memory));
       }
       if (typeof base.memory.recall === 'function') {
         memClone.recall = makeWrappedRecall(base.memory.recall.bind(base.memory));
@@ -1132,7 +1180,7 @@ export async function createKernel(options = {}, deps = {}) {
     const baseSnap = origSnapshot ? origSnapshot(...args) : {};
     return {
       ...baseSnap,
-      echo: echo.stats(),
+      echo: { ...echo.stats(), vectorRelayHits },
       huanqi: huanqiTracker.status(),
       promptCache: promptCache.stats(),
     };
@@ -1158,9 +1206,11 @@ export async function createKernel(options = {}, deps = {}) {
       try { unsubscribeMemory(); } catch {}
       unsubscribeMemory = null;
     }
+    pendingReadVector = null;
     if (memoryPatchedInPlace && base.memory) {
       try {
         if (origIngest) base.memory.ingest = origIngest;
+        if (origRead) base.memory.read = origRead;
         if (origRecall) base.memory.recall = origRecall;
       } catch {}
       memoryPatchedInPlace = false;

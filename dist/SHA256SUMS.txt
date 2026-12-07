@@ -1,4 +1,4 @@
-724fb048911d0a6cd1a728cb6c9fad995016d099871a769115d34348e67e4e1e  agentsoul-echo-huanqi-kernel.surfcore-kernel.json
+a02784c61021cd69f9e7606161c28b31d93d59c1ed446832001a61ddd80ad550  agentsoul-echo-huanqi-kernel.surfcore-kernel.json
 72a89688e0b9fd0e882f54ded8c9255b14c5ae8614207c07387739298ca0a97e  agentsoul-dejavu-1.0.0.zip
 d092cf5e1b055a52b664e3835bc9df17af382b6df02e968322311de2d2fb15e7  agentsoul-charter-guard-ark-1.0.0.zip
 de7d2bdda3c79ed1c6d74d70b1cdfb76a597a19afe6a999b17d5924aa151e732  agentsoul-mo-ledger-1.0.0.zip

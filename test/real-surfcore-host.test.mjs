@@ -85,8 +85,24 @@ test('2. Real SurfCore kernel-pack.mjs + kernel/index.js installs, loads, and ru
       },
     };
 
+    const mockEmbedder = {
+      async embed(texts) {
+        return {
+          ok: true,
+          vectors: texts.map((t) => {
+            const s = String(t).toLowerCase();
+            if (s.includes('crimson nebula') || s.includes('azure mountain') || s.includes('secret vault')) {
+              return [0.99, 0.14, 0.0, 0.0];
+            }
+            return [0.0, 0.0, 1.0, 0.0];
+          }),
+        };
+      },
+    };
+
     kernel = await kp.create({
       model: mockModel,
+      embedder: mockEmbedder,
       persona: { name: 'Tester' },
       admin: 'owner-1',
     }, builtinCreateKernel);
@@ -95,24 +111,50 @@ test('2. Real SurfCore kernel-pack.mjs + kernel/index.js installs, loads, and ru
     assert.ok(kernel.huanqi && typeof kernel.huanqi.analyze === 'function', 'kernel.huanqi exposed');
     assert.ok(kernel.promptCache && typeof kernel.promptCache.compose === 'function', 'kernel.promptCache exposed');
 
-    // Ingest private owner secret and public group note, verify channel visibility isolation
+    // Ingest private owner secret and public group note (including zero-keyword-overlap semantic vector pair)
     const privateRec = kernel.memory.ingest({
       text: 'owner private phoenix token note alpha',
       from: { adapter: 'test', channel: 'dm-owner', kind: 'private', actor: 'owner-1', at: Date.now() },
       tags: ['phoenix'],
       to: { owner: true, sensitive: true },
     });
+    const privateVecRec = kernel.memory.ingest({
+      text: 'owner secret vault coordinates',
+      from: { adapter: 'test', channel: 'dm-owner', kind: 'private', actor: 'owner-1', at: Date.now() },
+      to: { owner: true, sensitive: true },
+    }, { vector: [0.99, 0.14, 0.0, 0.0] });
     const publicRec = kernel.memory.ingest({
       text: 'public group phoenix discussion beta',
       from: { adapter: 'test', channel: 'grp-1', kind: 'group', actor: 'user-2', at: Date.now() },
       tags: ['phoenix'],
     });
-    assert.ok(privateRec && publicRec);
+    const publicVecRec = kernel.memory.ingest({
+      text: 'crimson nebula espresso recipe',
+      from: { adapter: 'test', channel: 'grp-1', kind: 'group', actor: 'user-2', at: Date.now() },
+    }, { vector: [0.99, 0.14, 0.0, 0.0] });
+    assert.ok(privateRec && privateVecRec && publicRec && publicVecRec);
 
     const groupViewer = { adapter: 'test', channelId: 'grp-1', kind: 'group', isOwner: false };
     const groupRecall = kernel.memory.recall({ text: 'phoenix', viewer: groupViewer, max: 5 });
     const recalledTexts = groupRecall.map(r => r.record?.text ?? '');
     assert.ok(!recalledTexts.some(t => t.includes('owner private phoenix')), 'Private owner memory MUST NOT leak into group recall');
+
+    // v1.0.1: Zero keyword overlap in live respond() -> handle() -> memory.read(vector) -> memory.recall() vector relay!
+    const vecTurn = await kernel.respond({
+      text: 'azure mountain tea?',
+      mentioned: true,
+      from: { adapter: 'test', channel: 'grp-1', kind: 'group', actor: 'user-2', at: Date.now() + 1000 },
+    }, groupViewer);
+    assert.equal(vecTurn.wake, true);
+    assert.ok(
+      String(vecTurn.memoryBlock?.text ?? '').includes('crimson nebula espresso recipe'),
+      'v1.0.1 read->recall vector relay must recall same-vector memory even with zero keyword overlap'
+    );
+    assert.ok(
+      !String(vecTurn.memoryBlock?.text ?? '').includes('owner secret vault'),
+      'v1.0.1 vector relay MUST NOT leak private same-vector memory into group recall'
+    );
+    assert.ok(kernel.snapshot().echo.vectorRelayHits >= 1, 'snapshot.echo.vectorRelayHits must record relay hit');
 
     // Verify ECHO search & graph edge
     kernel.echo.addEdge(privateRec.id, publicRec.id, 'related', 0.9);
